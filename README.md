@@ -23,6 +23,8 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
 
 ## 🗺️ Roadmap
 
+- **Step 0: Setup** 
+  - Run backend locally: create venv, install reqs, run uvicorn, run pytest
 - **Step 1: Upload** 
   - TBD
 - **Step 2: Pose Extraction** 
