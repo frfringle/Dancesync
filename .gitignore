@@ -1,0 +1,23 @@
+#python venvs
+__pycache__/
+.pytest_cache/
+
+#node
+node_modules/
+dist/
+
+#secrets
+.env
+.env.*
+!.env.example
+
+#media
+sample_videos/*
+!.gitkeep
+*.mp4
+*.mov
+*.webm
+
+.DS_Store
+.vscode/
+.idea/
