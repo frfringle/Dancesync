@@ -1,21 +1,15 @@
----
-
 ## 🏗️ System Architecture
 
-```text
-┌────────────────────┐       1. Request Presigned URL       ┌─────────────────────────┐
-│                    │ ───────────────────────────────────► │                         │
-│   React Frontend   │                                      │   FastAPI Backend       │
-│  (Vite + Tailwind) │ ◄─────────────────────────────────── │   (Python + OpenCV +    │
-│                    │       4. JSON Grades & Feedback      │    MediaPipe + SciPy)   │
-└─────────┬──────────┘                                      └──────┬────────────┬─────┘
-          │                                                        │            │
-          │ 2. Direct MP4 Upload                                   │ 3. Fetch   │ 5. Persist
-          ▼                                                        ▼            ▼
-┌────────────────────┐                                      ┌─────────────────────────┐
-│     Amazon S3      │ ◄────────────────────────────────────┤   Amazon RDS            │
-│  (Video & Landmark │                                      │   (PostgreSQL Database) │
-│   JSON Storage)    │                                      └─────────────────────────┘
-└────────────────────┘
+```mermaid
+flowchart LR
+    React["<b>React Frontend</b><br/>(Vite + Tailwind)"]
+    FastAPI["<b>FastAPI Backend</b><br/>(OpenCV · MediaPipe · SciPy)"]
+    S3[("<b>Amazon S3</b><br/>Videos & Landmark JSON")]
+    RDS[("<b>Amazon RDS</b><br/>PostgreSQL")]
 
+    React -- "1. Request presigned URL" --> FastAPI
+    React -- "2. Direct MP4 upload" --> S3
+    FastAPI <-- "3. Fetch MP4 & save landmarks" --> S3
+    FastAPI -- "4. Return grades & cues" --> React
+    FastAPI -- "5. Persist session metrics" --> RDS
 ```
