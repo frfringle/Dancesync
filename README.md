@@ -1,3 +1,5 @@
+[![Backend CI](https://github.com/frfringle/Dancesync/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/frfringle/Dancesync/actions/workflows/backend-ci.yml)
+
 # Dancesync 🎵
 
 **Automated Dance Performance Analysis & Coaching via Computer Vision**
