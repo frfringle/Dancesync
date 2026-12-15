@@ -21,6 +21,14 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
   - **Timestamped Coaching Cues:** Flags high-deviation frames with specific joint angle corrections (e.g., *"0:14 — Raise right elbow ~20° higher"*).
 - **Cloud-Native Media Pipeline:** Direct browser-to-S3 video uploads via presigned URLs and relational analytics storage in PostgreSQL.
 
+### 🚧 Planned Features
+
+- **YouTube Importer:** Paste a YouTube link to import a reference video (via `yt-dlp`) instead of uploading a file. *Local/personal use only; it is not part of the public deployed app because of YouTube's Terms of Service.*
+- **Custom Start Points:** Choose where the choreography starts in the reference video and where it starts in your practice video (with an optional end point), so only the matching sections are compared.
+- **Audio Auto-Sync:** Lines up the two videos automatically by cross-correlating their music (onset-strength envelopes), with a confidence score and manual ±nudge controls when the audio doesn't match.
+- **Single-Dancer Tracking:** For group choreography, pick which dancer to follow; the tracker locks onto that person across frames (tracking-by-detection), so the skeleton never jumps between dancers.
+- **Project Overlay:** Projects the reference pose onto your own body in the practice video as a "ghost" skeleton, showing where you should be compared with where you are, with joints colored by error.
+
 ---
 
 ## 🗺️ Roadmap
@@ -29,14 +37,19 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
   - Run backend locally: create venv, install reqs, run uvicorn, run pytest
 - **Step 1: Upload** 
   - TBD
+  - Start/end point selection for the reference and practice videos
+  - YouTube importer (local only)
+  - Audio auto-sync of the start points
 - **Step 2: Pose Extraction** 
   - TBD
+  - Single-dancer tracking for multi-person references
 - **Step 3: Normalization** 
   - TBD
 - **Step 4: Alignment** 
   - TBD
 - **Step 5: Scoring** 
   - TBD
+  - Project overlay (reference ghost skeleton projected onto the practice video)
 - **Step 6: Database** 
   - TBD
 - **Step 7: AWS Deploy** 
