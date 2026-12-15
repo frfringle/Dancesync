@@ -35,6 +35,9 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
 
 - **Step 0: Setup** 
   - Run backend locally: create venv, install reqs, run uvicorn, run pytest
+  - Copy .env.example to .env and set a password
+  - setup local docker compose via `docker compose up -d`
+  - connect via `docker compose exec db psql ...`
 - **Step 1: Upload** 
   - TBD
   - Start/end point selection for the reference and practice videos
