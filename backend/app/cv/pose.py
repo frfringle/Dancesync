@@ -31,7 +31,7 @@ def extract_landmarks(video_path: str, model_path: str) -> dict:
                     frames.append([(res.x, res.y, res.z, res.visibility) for res in result.pose_landmarks[0]])
                 else:
                     frames.append(np.full((33, 4), np.nan))
-            frame_index += 1
+                frame_index += 1
     finally:
         cap.release()
     return {"landmarks": np.array(frames, dtype=np.float32), "timestamps_ms": np.array(timestamps), "fps": fps}
