@@ -24,4 +24,7 @@ sample_videos/*
 .vscode/
 .idea/
 
+*.task
+backend/data/
+
 *.pdf
