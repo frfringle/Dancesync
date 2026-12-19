@@ -21,8 +21,10 @@ def extract_landmarks(video_path: str, model_path: str) -> dict:
         with vision.PoseLandmarker.create_from_options(options) as landmarker:
             while True:
                 ok, frame = cap.read()
+
                 if not ok:
                     break
+                h, w = frame.shape[:2]
                 ti = int(frame_index * 1000 / fps)
                 timestamps.append(ti)
                 image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
@@ -34,4 +36,4 @@ def extract_landmarks(video_path: str, model_path: str) -> dict:
                 frame_index += 1
     finally:
         cap.release()
-    return {"landmarks": np.array(frames, dtype=np.float32), "timestamps_ms": np.array(timestamps), "fps": fps}
+    return {"landmarks": np.array(frames, dtype=np.float32), "timestamps_ms": np.array(timestamps), "fps": fps, "width":w, "height":h}
