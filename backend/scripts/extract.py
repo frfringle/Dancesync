@@ -18,7 +18,7 @@ def main():
     out_path = out_dir / f"{Path(args.video).stem}.npz"  # ref.mov -> data/ref.npz
 
     np.savez_compressed(out_path, landmarks=extracted["landmarks"],
-                        fps=extracted["fps"], timestamps_ms=extracted["timestamps_ms"])
+                        fps=extracted["fps"], timestamps_ms=extracted["timestamps_ms"], width = extracted["width"], height = extracted["height"])
 
     print(extracted["landmarks"].shape[0])
     print(extracted["landmarks"].shape[0] / extracted["fps"])
