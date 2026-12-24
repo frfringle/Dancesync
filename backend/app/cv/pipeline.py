@@ -3,9 +3,8 @@ import numpy as np
 from app.cv.normalize import normalize_landmarks
 from app.cv.angles import compute_angles
 from app.cv.dtw import cost_matrix, dtw
-from app.cv.feedback import windowed_errors, find_feedback
+from app.cv.feedback import windowed_errors, find_feedback, frame_errors
 from app.cv.scoring import score_alignment
-
 
 
 def trim(clip: dict, end: float | None) -> dict:
@@ -28,4 +27,5 @@ def analyze(ref: dict, prac: dict) -> dict:
     _, path = dtw(cost)
     score = score_alignment(n_ref, n_prac, path)
     feedback = find_feedback(windowed_errors(ref_angles, prac_angles, path, prac["fps"]))
-    return {"scores": score, "feedback": feedback}
+    return {"scores": score, "feedback": feedback, "frame_errors": frame_errors(ref_angles, prac_angles, path)}
+

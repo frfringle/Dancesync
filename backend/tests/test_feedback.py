@@ -1,4 +1,4 @@
-from app.cv.feedback import describe, windowed_errors, find_feedback
+from app.cv.feedback import describe, windowed_errors, find_feedback, frame_errors
 import numpy as np
 
 def test_direction():
@@ -29,3 +29,19 @@ def test_limit_order():
     errors[:, 6] = [50, -95, 35, 60, 70, -45, 31, 82, 90, 55]
     feedback = find_feedback(errors)
     assert [note["second"] for note in feedback] == [1, 3, 4, 7, 8]
+
+def test_frame_errors_ignores_sign():
+    ref = np.full((3, 8), 90)
+    prac = np.full((3, 8), 50)
+    path = np.array([[0, 0], [1, 1], [2, 2]])
+    out = frame_errors(ref, prac, path)
+    np.testing.assert_allclose(out, 40)
+
+def test_frame_errors_averages_matches():
+    ref = np.array([[100] * 8, [120] * 8])
+    prac = np.full((1, 8), 90)
+    path = np.array([[0, 0], [1, 0]])
+    out = frame_errors(ref, prac, path)
+
+    assert out.shape == (1, 8)
+    assert np.all(out[0, :] == 20)
