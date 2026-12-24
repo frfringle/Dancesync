@@ -2,6 +2,7 @@
 import argparse
 from app.cv import pose
 from app.cv.pipeline import trim, analyze
+from app.cv.overlay import render_overlay
 
 
 def main():
@@ -12,6 +13,8 @@ def main():
     parser.add_argument("--ref-end", type=float, default=None,  help="where to stop the reference (in seconds)")
     parser.add_argument("--prac-end", type=float, default=None, help="where to stop the practice (in seconds)")
     parser.add_argument("--model", type=str, default="models/pose_landmarker_full.task",  help="path to model")
+    parser.add_argument("--overlay", type=str, default=None,  help="create overlay video")
+
 
 
     args = parser.parse_args()
@@ -33,6 +36,8 @@ def main():
     for note in analyzed["feedback"]:
         print(note["message"])
 
+    if args.overlay:
+        render_overlay(args.practice, args.overlay, extracted_prac["landmarks"], analyzed["frame_errors"])
 
 
 if __name__ == "__main__":
