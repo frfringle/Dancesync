@@ -22,15 +22,16 @@ def main():
 
     analyzed = analyze(trimmed_ref, trimmed_prac)
     scores = analyzed["scores"]
-    print(f"""
-    Overall: {scores["overall"]:.1f} {scores["grade"]}
-    Arms: {scores["arms"]:.1f} 
-    Legs: {scores["legs"]:.1f} 
-    Core: {scores["core"]:.1f} 
-    
-    """)
-    for feedback in analyzed["feedback"]:
-        print(feedback["message"])
+    print(f"{'Overall':<8} {scores['overall']:.1f}  {scores['grade']}")
+    print(f"{'Arms':<8} {scores['arms']:.1f}")
+    print(f"{'Legs':<8} {scores['legs']:.1f}")
+    print(f"{'Core':<8} {scores['core']:.1f}")
+    print()
+
+    if not analyzed["feedback"]:
+        print("No big mistakes found")
+    for note in analyzed["feedback"]:
+        print(note["message"])
 
 
 
