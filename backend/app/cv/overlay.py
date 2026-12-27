@@ -54,8 +54,12 @@ def fit_height(frame: np.ndarray, height: int = 960) -> np.ndarray:
 def scaled_width(cap: cv2.VideoCapture, height: int = 960) -> int:
     return int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) * height / cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-def stitch(ref_path: str, overlay_path: str, out_path: str, offset: int) -> None:
-    """Put the reference next to the overlay video, starting `offset` frames into the reference."""
+def matching_ref_frame(k: int, fps: float, ref_fps: float, offset: float) -> int:
+    """Which reference frame belongs next to overlay frame k."""
+    return round((k / fps + offset) * ref_fps)
+
+def stitch(ref_path: str, overlay_path: str, out_path: str, offset: float) -> None:
+    """Put the reference next to the overlay video, starting `offset` seconds into the reference."""
     cap_ref = cv2.VideoCapture(ref_path)
     cap_overlay = cv2.VideoCapture(overlay_path)
 
@@ -69,14 +73,20 @@ def stitch(ref_path: str, overlay_path: str, out_path: str, offset: int) -> None
     if not writer.isOpened():
         raise ValueError("Could not open writer")
 
-    for i in range(offset):
-        cap_ref.read()
+    fps = cap_overlay.get(cv2.CAP_PROP_FPS)
+    ref_fps = cap_ref.get(cv2.CAP_PROP_FPS)
+    ref_pos = -1  # last reference frame we read
+    k = 0  # your frame number
+    ok_ref = True
     try:
         while True:
-            ok_ref, frame_ref = cap_ref.read()
             ok_overlay, frame_overlay = cap_overlay.read()
+            while ok_ref and ref_pos < matching_ref_frame(k, fps, ref_fps, offset):
+                ok_ref, frame_ref = cap_ref.read()
+                ref_pos += 1
             if not ok_ref or not ok_overlay:
                 break
+            k += 1
 
             left = fit_height(frame_ref)
             right = fit_height(frame_overlay)
