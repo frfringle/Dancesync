@@ -58,7 +58,7 @@ def matching_ref_frame(k: int, fps: float, ref_fps: float, offset: float) -> int
     """Which reference frame belongs next to overlay frame k."""
     return round((k / fps + offset) * ref_fps)
 
-def stitch(ref_path: str, overlay_path: str, out_path: str, offset: float) -> None:
+def stitch(ref_path: str, overlay_path: str, out_path: str, offset: float, mirror: bool=False) -> None:
     """Put the reference next to the overlay video, starting `offset` seconds into the reference."""
     cap_ref = cv2.VideoCapture(ref_path)
     cap_overlay = cv2.VideoCapture(overlay_path)
@@ -90,6 +90,8 @@ def stitch(ref_path: str, overlay_path: str, out_path: str, offset: float) -> No
 
             left = fit_height(frame_ref)
             right = fit_height(frame_overlay)
+            if mirror:
+                left = cv2.flip(left, 1)
             add_label(left, "Reference")
             add_label(right, "You")
             writer.write(np.hstack([left, right]))

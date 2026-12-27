@@ -1,7 +1,7 @@
 
 import argparse
 from app.cv import pose
-from app.cv.pipeline import trim, analyze
+from app.cv.pipeline import trim, analyze, mirror
 from app.cv.overlay import render_overlay, stitch, add_audio
 import numpy as np
 import tempfile
@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--model", type=str, default="models/pose_landmarker_full.task",  help="path to model")
     parser.add_argument("--overlay", type=str, default=None,  help="create overlay video")
     parser.add_argument("--side-by-side", type=str, default=None, help="path to side-by-side video")
+    parser.add_argument("--mirror", action="store_true", help="flip the reference left to right")
 
 
     args = parser.parse_args()
@@ -27,6 +28,8 @@ def main():
     extracted_ref = pose.extract_landmarks(video_path=args.ref, model_path=args.model)
     extracted_prac = pose.extract_landmarks(video_path=args.practice, model_path=args.model)
     trimmed_ref = trim(extracted_ref, args.ref_end)
+    if args.mirror:
+        trimmed_ref = mirror(trimmed_ref)
     trimmed_prac = trim(extracted_prac, args.prac_end)
 
     analyzed = analyze(trimmed_ref, trimmed_prac)
@@ -51,7 +54,7 @@ def main():
             offset = max(0, float(np.median(ref_times - prac_times)))
             with tempfile.TemporaryDirectory() as tmp:
                 silent = f"{tmp}/silent.mp4"
-                stitch(args.ref, args.overlay, silent, offset)
+                stitch(args.ref, args.overlay, silent, offset, args.mirror)
                 add_audio(silent, args.practice, args.side_by_side)
 
 

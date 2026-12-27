@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.cv.pipeline import analyze, trim
+from app.cv.pipeline import analyze, trim, mirror
 import pytest
 
 
@@ -32,3 +32,13 @@ def test_lost_dancer():
     p["landmarks"][10] = np.nan
     with pytest.raises(ValueError, match="no dancer found"):
         analyze(p, p)
+
+def test_mirror_swaps_sides():
+    p = fake_clip()
+    out = mirror(p)
+    np.testing.assert_allclose(out["landmarks"][:, 11, 0], 1-p["landmarks"][:,12, 0])
+
+def test_mirror_twice():
+    p = fake_clip()
+    out = mirror(mirror(p))
+    np.testing.assert_allclose(out["landmarks"], p["landmarks"])
