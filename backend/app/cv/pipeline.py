@@ -1,5 +1,6 @@
 import numpy as np
 
+from app.cv.pose import extract_landmarks
 from app.cv.normalize import normalize_landmarks
 from app.cv.angles import compute_angles
 from app.cv.dtw import cost_matrix, dtw, matched_frames
@@ -39,3 +40,14 @@ def analyze(ref: dict, prac: dict) -> dict:
     feedback = find_feedback(windowed_errors(ref_angles, prac_angles, path, prac["fps"]))
     return {"scores": score, "feedback": feedback, "frame_errors": frame_errors(ref_angles, prac_angles, path), "matched_frames": matched_frames(path)}
 
+def analyze_videos(ref_path, prac_path, model_path, ref_end=None, prac_end=None, mirror_ref=False) -> dict:
+    """Two video files -> analyze() results, plus the two extracted clips."""
+    extracted_ref = extract_landmarks(video_path=ref_path, model_path=model_path)
+    extracted_prac = extract_landmarks(video_path=prac_path, model_path=model_path)
+    trimmed_ref = trim(extracted_ref, ref_end)
+    if mirror_ref:
+        trimmed_ref = mirror(trimmed_ref)
+    trimmed_prac = trim(extracted_prac, prac_end)
+
+    analyzed = analyze(trimmed_ref, trimmed_prac)
+    return {**analyzed, "ref": extracted_ref, "prac": extracted_prac}

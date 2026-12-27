@@ -1,7 +1,7 @@
 
 import argparse
 from app.cv import pose
-from app.cv.pipeline import trim, analyze, mirror
+from app.cv.pipeline import trim, analyze, mirror, analyze_videos
 from app.cv.overlay import render_overlay, stitch, add_audio
 import numpy as np
 import tempfile
@@ -25,15 +25,10 @@ def main():
     if args.side_by_side and not args.overlay:
         parser.error("--side-by-side needs --overlay")
 
-    extracted_ref = pose.extract_landmarks(video_path=args.ref, model_path=args.model)
-    extracted_prac = pose.extract_landmarks(video_path=args.practice, model_path=args.model)
-    trimmed_ref = trim(extracted_ref, args.ref_end)
-    if args.mirror:
-        trimmed_ref = mirror(trimmed_ref)
-    trimmed_prac = trim(extracted_prac, args.prac_end)
-
-    analyzed = analyze(trimmed_ref, trimmed_prac)
+    analyzed = analyze_videos(ref_path=args.ref, prac_path=args.practice, model_path=args.model, ref_end=args.ref_end, prac_end=args.prac_end, mirror_ref=args.mirror)
     scores = analyzed["scores"]
+    extracted_prac = analyzed["prac"]
+    extracted_ref = analyzed["ref"]
     print(f"{'Overall':<8} {scores['overall']:.1f}  {scores['grade']}")
     print(f"{'Arms':<8} {scores['arms']:.1f}")
     print(f"{'Legs':<8} {scores['legs']:.1f}")
