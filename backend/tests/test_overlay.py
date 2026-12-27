@@ -1,5 +1,5 @@
 import numpy as np
-from app.cv.overlay import draw_skeleton, joint_color
+from app.cv.overlay import draw_skeleton, joint_color, fit_height
 
 def test_color():
     assert joint_color(14) == (0, 200, 0)
@@ -16,3 +16,8 @@ def test_draw_skeleton():
     frame = np.zeros((200, 100, 3), dtype=np.uint8)   # fresh black picture
     draw_skeleton(frame, landmarks, np.zeros(8))      # no errors
     assert frame[100, 50].tolist() == [0, 200, 0]
+
+def test_fit_height():
+    frame = np.zeros((200, 100, 3), dtype=np.uint8)
+    out = fit_height(frame, 50)
+    assert out.shape == (50, 25, 3)

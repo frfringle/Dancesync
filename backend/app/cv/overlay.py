@@ -1,8 +1,12 @@
 import numpy as np
 from app.cv.scoring import LIMBS
 from app.cv.angles import JOINTS
-import cv2
+import cv2, subprocess
 
+def add_label(frame: np.ndarray, text: str) -> None:
+    """Write outlined text in the top-left corner, in place."""
+    cv2.putText(frame, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 8)
+    cv2.putText(frame, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
 
 def joint_color(error: float) -> tuple[int, int, int]:
     """Under 15 degrees green, under 30 yellow, otherwise red."""
@@ -42,3 +46,51 @@ def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, errors
     finally:
         cap.release()
         writer.release()
+
+def fit_height(frame: np.ndarray, height: int = 960) -> np.ndarray:
+    """Resize a frame to this height, keeping its proportions."""
+    return cv2.resize(frame, (int(frame.shape[1] * height/frame.shape[0]), height))
+
+def scaled_width(cap: cv2.VideoCapture, height: int = 960) -> int:
+    return int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) * height / cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+def stitch(ref_path: str, overlay_path: str, out_path: str, offset: int) -> None:
+    """Put the reference next to the overlay video, starting `offset` frames into the reference."""
+    cap_ref = cv2.VideoCapture(ref_path)
+    cap_overlay = cv2.VideoCapture(overlay_path)
+
+    if not cap_ref.isOpened():
+        raise ValueError("Could not open ref video")
+    if not cap_overlay.isOpened():
+        raise ValueError("Could not open overlay video")
+
+    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"avc1"), cap_overlay.get(cv2.CAP_PROP_FPS), (scaled_width(cap_ref) + scaled_width(cap_overlay), 960))
+
+    if not writer.isOpened():
+        raise ValueError("Could not open writer")
+
+    for i in range(offset):
+        cap_ref.read()
+    try:
+        while True:
+            ok_ref, frame_ref = cap_ref.read()
+            ok_overlay, frame_overlay = cap_overlay.read()
+            if not ok_ref or not ok_overlay:
+                break
+
+            left = fit_height(frame_ref)
+            right = fit_height(frame_overlay)
+            add_label(left, "Reference")
+            add_label(right, "You")
+            writer.write(np.hstack([left, right]))
+    finally:
+        cap_ref.release()
+        cap_overlay.release()
+        writer.release()
+
+def add_audio(video_path: str, audio_path: str, out_path: str) -> None:
+    """Copy the sound from audio_path onto video_path."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error",
+                    "-i", video_path, "-i", audio_path,
+                    "-map", "0:v", "-map", "1:a?",
+                    "-c:v", "copy", "-c:a", "aac", "-shortest", out_path], check=True)

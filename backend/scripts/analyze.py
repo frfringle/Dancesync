@@ -2,7 +2,9 @@
 import argparse
 from app.cv import pose
 from app.cv.pipeline import trim, analyze
-from app.cv.overlay import render_overlay
+from app.cv.overlay import render_overlay, stitch, add_audio
+import numpy as np
+import tempfile
 
 
 def main():
@@ -14,10 +16,14 @@ def main():
     parser.add_argument("--prac-end", type=float, default=None, help="where to stop the practice (in seconds)")
     parser.add_argument("--model", type=str, default="models/pose_landmarker_full.task",  help="path to model")
     parser.add_argument("--overlay", type=str, default=None,  help="create overlay video")
-
+    parser.add_argument("--side-by-side", type=str, default=None, help="path to side-by-side video")
 
 
     args = parser.parse_args()
+
+    if args.side_by_side and not args.overlay:
+        parser.error("--side-by-side needs --overlay")
+
     extracted_ref = pose.extract_landmarks(video_path=args.ref, model_path=args.model)
     extracted_prac = pose.extract_landmarks(video_path=args.practice, model_path=args.model)
     trimmed_ref = trim(extracted_ref, args.ref_end)
@@ -38,6 +44,13 @@ def main():
 
     if args.overlay:
         render_overlay(args.practice, args.overlay, extracted_prac["landmarks"], analyzed["frame_errors"])
+        if args.side_by_side:
+            first = analyzed["matched_frames"][:30]
+            offset = max(0, int(np.median(first - np.arange(len(first)))))
+            with tempfile.TemporaryDirectory() as tmp:
+                silent = f"{tmp}/silent.mp4"
+                stitch(args.ref, args.overlay, silent, offset)
+                add_audio(silent, args.practice, args.side_by_side)
 
 
 if __name__ == "__main__":
