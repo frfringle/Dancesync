@@ -6,6 +6,16 @@ from app.cv.dtw import cost_matrix, dtw, matched_frames
 from app.cv.feedback import windowed_errors, find_feedback, frame_errors
 from app.cv.scoring import score_alignment
 
+# Landmark order after swapping every left/right pair
+MIRROR_ORDER = [0, 4, 5, 6, 1, 2, 3, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15,
+                18, 17, 20, 19, 22, 21, 24, 23, 26, 25, 28, 27, 30, 29, 32, 31]
+
+def mirror(clip: dict) -> dict:
+    """Flip a clip left to right, like a mirror."""
+    flipped = clip["landmarks"][:, MIRROR_ORDER]
+    flipped[:, :, 0] = 1-flipped[:, :, 0]
+    return {**clip, "landmarks": flipped}
+
 
 def trim(clip: dict, end: float | None) -> dict:
     """Keep only the first `end` seconds. None keeps everything."""
