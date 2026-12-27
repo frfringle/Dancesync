@@ -1,7 +1,36 @@
-from fastapi import FastAPI
+import tempfile, shutil
+from app.schemas import AnalysisResult
+from fastapi import FastAPI, UploadFile, Form, HTTPException
+
+from app.cv.pipeline import analyze_videos
 
 app = FastAPI(title="Dancesync API")
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+@app.post("/analyses", response_model=AnalysisResult)
+def create_analysis(
+    ref: UploadFile,
+    practice: UploadFile,
+    ref_end: float | None = Form(None, gt=0),
+    prac_end: float | None = Form(None, gt=0),
+    mirror_ref: bool = Form(False),
+):
+    with tempfile.TemporaryDirectory() as tmp:
+        ref_path = f"{tmp}/ref"
+        prac_path = f"{tmp}/prac"
+
+        with open(ref_path, "wb") as rf:
+            rf.write(ref.file.read())
+        with open(prac_path, "wb") as pf:
+            pf.write(practice.file.read())
+
+        try:
+            return analyze_videos(
+                ref_path,
+                prac_path, "models/pose_landmarker_full.task", ref_end, prac_end, mirror_ref)
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error))
+
