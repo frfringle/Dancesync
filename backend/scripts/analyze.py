@@ -2,8 +2,9 @@
 import argparse
 from app.cv import pose
 from app.cv.pipeline import trim, analyze
-from app.cv.overlay import render_overlay, stitch
+from app.cv.overlay import render_overlay, stitch, add_audio
 import numpy as np
+import tempfile
 
 
 def main():
@@ -46,7 +47,10 @@ def main():
         if args.side_by_side:
             first = analyzed["matched_frames"][:30]
             offset = max(0, int(np.median(first - np.arange(len(first)))))
-            stitch(args.ref, args.overlay, args.side_by_side, offset)
+            with tempfile.TemporaryDirectory() as tmp:
+                silent = f"{tmp}/silent.mp4"
+                stitch(args.ref, args.overlay, silent, offset)
+                add_audio(silent, args.practice, args.side_by_side)
 
 
 if __name__ == "__main__":

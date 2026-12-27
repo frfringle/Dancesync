@@ -1,7 +1,7 @@
 import numpy as np
 from app.cv.scoring import LIMBS
 from app.cv.angles import JOINTS
-import cv2
+import cv2, subprocess
 
 def add_label(frame: np.ndarray, text: str) -> None:
     """Write outlined text in the top-left corner, in place."""
@@ -64,7 +64,7 @@ def stitch(ref_path: str, overlay_path: str, out_path: str, offset: int) -> None
     if not cap_overlay.isOpened():
         raise ValueError("Could not open overlay video")
 
-    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"avc1"), cap_overlay.get(cv2.CAP_PROP_FPS), (1080, 960))
+    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"avc1"), cap_overlay.get(cv2.CAP_PROP_FPS), (scaled_width(cap_ref) + scaled_width(cap_overlay), 960))
 
     if not writer.isOpened():
         raise ValueError("Could not open writer")
@@ -87,3 +87,10 @@ def stitch(ref_path: str, overlay_path: str, out_path: str, offset: int) -> None
         cap_ref.release()
         cap_overlay.release()
         writer.release()
+
+def add_audio(video_path: str, audio_path: str, out_path: str) -> None:
+    """Copy the sound from audio_path onto video_path."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error",
+                    "-i", video_path, "-i", audio_path,
+                    "-map", "0:v", "-map", "1:a?",
+                    "-c:v", "copy", "-c:a", "aac", "-shortest", out_path], check=True)
