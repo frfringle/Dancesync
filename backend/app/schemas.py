@@ -9,10 +9,10 @@ class Scores(BaseModel):
 
 class Note(BaseModel):
     second: int
-    joint: float
+    joint: str
     error: float
     message: str
 
 class AnalysisResult(BaseModel):
     scores: Scores
-    feedback: list[Note] = []
+    feedback: list[Note]
