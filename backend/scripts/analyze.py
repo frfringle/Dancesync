@@ -46,7 +46,9 @@ def main():
         render_overlay(args.practice, args.overlay, extracted_prac["landmarks"], analyzed["frame_errors"])
         if args.side_by_side:
             first = analyzed["matched_frames"][:30]
-            offset = max(0, int(np.median(first - np.arange(len(first)))))
+            ref_times = first / extracted_ref["fps"]
+            prac_times = np.arange(len(first)) / extracted_prac["fps"]
+            offset = max(0, float(np.median(ref_times - prac_times)))
             with tempfile.TemporaryDirectory() as tmp:
                 silent = f"{tmp}/silent.mp4"
                 stitch(args.ref, args.overlay, silent, offset)
