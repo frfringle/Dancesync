@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.cv.dtw import dtw, cost_matrix
+from app.cv.dtw import dtw, cost_matrix, matched_frames
 
 
 
@@ -31,3 +31,8 @@ def test_valid_path():
     np.testing.assert_array_equal(path[0], (0, 0))
     np.testing.assert_array_equal(path[-1], (19, 14))
     assert np.all(np.diff(path, axis=0)>=0)
+
+def test_matched_frames():
+    path = np.array([[0,0], [1, 0], [2, 0], [3, 1]])
+    out = matched_frames(path)
+    assert out.tolist() == [1, 3]
