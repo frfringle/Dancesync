@@ -30,3 +30,11 @@ def dtw(cost: np.ndarray) -> tuple[float, np.ndarray]:
 
 
     return d[n, m], path
+
+def matched_frames(path: np.ndarray) -> np.ndarray:
+    """For each practice frame, the reference frame to show next to it: (M,)."""
+    i, j = path[:, 0], path[:, 1]
+    result = []
+    for k in range(j.max() + 1):
+        result.append(int(np.median(i[j==k])))
+    return np.array(result)
