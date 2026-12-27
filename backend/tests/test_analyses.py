@@ -1,0 +1,37 @@
+import numpy as np
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+FILES = {"ref": b"fake video", "practice": b"fake video"}
+
+def fake_extract(video_path, model_path):
+    rng = np.random.default_rng(0)
+    return {"landmarks": rng.random((60, 33, 4)), "fps": 30.0, "width": 1080, "height": 1920}
+
+def fake_lost_dancer(video_path, model_path):
+    clip = fake_extract(video_path, model_path)
+    clip["landmarks"][10] = np.nan
+    return clip
+
+def test_same_clip(monkeypatch):
+    monkeypatch.setattr("app.cv.pipeline.extract_landmarks", fake_extract)
+    response = client.post("/analyses", files=FILES)
+    assert response.status_code == 200
+    assert response.json()["scores"]["grade"] == "S"
+    assert response.json()["feedback"] == []
+    assert "frame_errors" not in response.json()
+
+def test_lost_dancer(monkeypatch):
+    monkeypatch.setattr("app.cv.pipeline.extract_landmarks", fake_lost_dancer)
+    response = client.post("/analyses", files=FILES)
+    assert response.status_code == 422
+    assert "no dancer found" in response.json()["detail"]
+
+def test_missing_practice():
+    response = client.post("/analyses", files={"ref": b"fake video"})
+    assert response.status_code == 422
+
+def test_zero_end():
+    response = client.post("/analyses", files=FILES, data={"ref_end": "0"})
+    assert response.status_code == 422 and "greater than 0" in response.json()["detail"][0]["msg"]
