@@ -24,5 +24,9 @@ class AnalysisSummary(BaseModel):
     id: int
     status: str
     overall_score: float | None
+    arms_score: float | None
+    legs_score: float | None
+    core_score: float | None
+    feedback: list[Note]
     grade: str | None
     created_at: datetime
