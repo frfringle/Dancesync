@@ -1,0 +1,26 @@
+import os
+from uuid import uuid4
+
+import psycopg
+from psycopg.rows import dict_row
+
+DEMO_USER_ID = 1  # until there's a login
+
+def connect():
+    return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
+
+def save_video(conn, clip):
+    row = conn.execute("INSERT INTO videos (user_id, source, storage_key, duration_s) VALUES (%s, %s, %s, %s) RETURNING id",(DEMO_USER_ID, "upload", f"not-stored/{uuid4()}", clip["landmarks"].shape[0]/clip["fps"])).fetchone()
+    return row["id"]
+
+def save_analysis(result, ref_end = None):
+    with connect() as conn:
+        ref_id = save_video(conn, result["ref"])
+        prac_id = save_video(conn, result["prac"])
+        row = conn.execute("INSERT INTO analysis_sessions (user_id, reference_video_id, practice_video_id, status, ref_end_s, overall_score, grade, completed_at) VALUES (%s, %s, %s, %s,%s, %s, %s, now()) RETURNING id", (DEMO_USER_ID, ref_id, prac_id, "done", ref_end, result["scores"]["overall"], result["scores"]["grade"])).fetchone()
+        return row["id"]
+
+def get_analysis(analysis_id):
+    with connect() as conn:
+        row = conn.execute("SELECT id, status, overall_score, grade, created_at FROM analysis_sessions WHERE id = %s",(analysis_id,)).fetchone()
+        return row

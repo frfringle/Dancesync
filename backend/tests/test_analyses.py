@@ -15,12 +15,14 @@ def fake_lost_dancer(video_path, model_path):
     return clip
 
 def test_same_clip(monkeypatch):
+    monkeypatch.setattr("app.main.save_analysis", lambda result, ref_end=None: 12)
     monkeypatch.setattr("app.cv.pipeline.extract_landmarks", fake_extract)
     response = client.post("/analyses", files=FILES)
     assert response.status_code == 200
     assert response.json()["scores"]["grade"] == "S"
     assert response.json()["feedback"] == []
     assert "frame_errors" not in response.json()
+    assert response.json()["id"] == 12
 
 def test_lost_dancer(monkeypatch):
     monkeypatch.setattr("app.cv.pipeline.extract_landmarks", fake_lost_dancer)
@@ -35,3 +37,15 @@ def test_missing_practice():
 def test_zero_end():
     response = client.post("/analyses", files=FILES, data={"ref_end": "0"})
     assert response.status_code == 422 and "greater than 0" in response.json()["detail"][0]["msg"]
+
+def test_read_analysis(monkeypatch):
+    row = {"id": 12, "status": "done", "overall_score": 78.52, "grade": "B", "created_at": "2026-12-27T12:00:00Z"}
+    monkeypatch.setattr("app.main.get_analysis", lambda analysis_id: row)
+    response = client.get("/analyses/12")
+    assert response.status_code == 200
+    assert response.json()["grade"] == "B"
+
+def test_read_missing_analysis(monkeypatch):
+    monkeypatch.setattr("app.main.get_analysis", lambda analysis_id: None)
+    response = client.get("/analyses/999")
+    assert response.status_code == 404
