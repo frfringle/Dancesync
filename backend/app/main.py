@@ -1,5 +1,6 @@
-import tempfile, shutil
-from app.schemas import AnalysisResult
+import tempfile
+from app.schemas import AnalysisResult, AnalysisSummary
+from app.db import save_analysis, get_analysis
 from fastapi import FastAPI, UploadFile, Form, HTTPException
 
 from app.cv.pipeline import analyze_videos
@@ -28,9 +29,17 @@ def create_analysis(
             pf.write(practice.file.read())
 
         try:
-            return analyze_videos(
+            res = analyze_videos(
                 ref_path,
                 prac_path, "models/pose_landmarker_full.task", ref_end, prac_end, mirror_ref)
+            analysis_id = save_analysis(res, ref_end)
+            return {**res, "id": analysis_id}
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error))
 
+@app.get("/analyses/{analysis_id}", response_model=AnalysisSummary)
+def read_analysis(analysis_id: int):
+    analysis = get_analysis(analysis_id)
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Analysis not found")
+    return analysis
