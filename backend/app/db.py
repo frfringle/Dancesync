@@ -17,10 +17,14 @@ def save_analysis(result, ref_end = None):
     with connect() as conn:
         ref_id = save_video(conn, result["ref"])
         prac_id = save_video(conn, result["prac"])
-        row = conn.execute("INSERT INTO analysis_sessions (user_id, reference_video_id, practice_video_id, status, ref_end_s, overall_score, grade, completed_at) VALUES (%s, %s, %s, %s,%s, %s, %s, now()) RETURNING id", (DEMO_USER_ID, ref_id, prac_id, "done", ref_end, result["scores"]["overall"], result["scores"]["grade"])).fetchone()
+        row = conn.execute("INSERT INTO analysis_sessions (user_id, reference_video_id, practice_video_id, status, ref_end_s, overall_score, arms_score, legs_score, core_score, grade, completed_at) VALUES (%s, %s, %s, %s,%s, %s, %s, %s, %s, %s, now()) RETURNING id", (DEMO_USER_ID, ref_id, prac_id, "done", ref_end, result["scores"]["overall"], result["scores"]["arms"], result["scores"]["legs"], result["scores"]["core"], result["scores"]["grade"])).fetchone()
+        for note in result["feedback"]:
+            conn.execute("INSERT INTO feedback_notes (session_id, second, joint, error, message) VALUES (%s, %s, %s, %s, %s)", (row["id"], note["second"], note["joint"], note["error"], note["message"]))
         return row["id"]
 
 def get_analysis(analysis_id):
     with connect() as conn:
-        row = conn.execute("SELECT id, status, overall_score, grade, created_at FROM analysis_sessions WHERE id = %s",(analysis_id,)).fetchone()
-        return row
+        row = conn.execute("SELECT id, status, overall_score, arms_score, legs_score, core_score, grade, created_at FROM analysis_sessions WHERE id = %s",(analysis_id,)).fetchone()
+        if not row: return None
+        feedback = conn.execute("SELECT second, joint, error, message FROM feedback_notes WHERE session_id = %s ORDER BY second",(analysis_id,)).fetchall()
+        return {**row, "feedback": feedback}
