@@ -39,11 +39,16 @@ def test_zero_end():
     assert response.status_code == 422 and "greater than 0" in response.json()["detail"][0]["msg"]
 
 def test_read_analysis(monkeypatch):
-    row = {"id": 12, "status": "done", "overall_score": 78.52, "grade": "B", "created_at": "2026-12-27T12:00:00Z"}
+    row = {"id": 12, "status": "done", "overall_score": 78.52, "grade": "B",
+           "created_at": "2026-12-27T12:00:00Z",
+           "arms_score": 64.97, "legs_score": 89.58, "core_score": 81.01,
+           "feedback": [{"second": 3, "joint": "right_elbow", "error": -37.2, "message": "a note"}]}
     monkeypatch.setattr("app.main.get_analysis", lambda analysis_id: row)
     response = client.get("/analyses/12")
     assert response.status_code == 200
     assert response.json()["grade"] == "B"
+    assert response.json()["arms_score"] == 64.97
+    assert response.json()["feedback"][0]["joint"] == "right_elbow"
 
 def test_read_missing_analysis(monkeypatch):
     monkeypatch.setattr("app.main.get_analysis", lambda analysis_id: None)
