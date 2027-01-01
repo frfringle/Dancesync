@@ -8,52 +8,155 @@ Problem: I suck at dancing, but what am I doing wrong? I watch my own recordings
 
 Dancesync is a full-stack web application that evaluates dance execution by comparing a user's practice video against a professional reference performance. Using skeletal pose estimation, biomechanical vector normalization, and temporal sequence alignment, Dancesync calculates an overall accuracy percentage, assigns a letter grade (**S, A, B, C, D**), and pinpoints timestamped joint-level adjustments.
 
----
+<!-- TODO: demo GIF -->
 
-## ✨ Key Features
+<!-- TODO: "How it works" section: extract, normalize, angles, DTW, score, feedback, and why each step exists -->
 
-- **Reference vs. Practice Comparison:** Upload a professional reference dance clip alongside a personal practice video for side-by-side skeletal review.
-- **Scale- & Position-Invariant Pose Analysis:** Extracts 33 3D skeletal landmarks per frame and normalizes joint coordinates relative to the dancer's mid-hip origin and torso length—eliminating camera distance and body-proportion bias.
-- **Temporal Alignment (DTW):** Uses Dynamic Time Warping to align movements even when the user dances slightly ahead of or behind the reference tempo.
-- **Actionable Grading & Breakdown:**
-  - **Letter Grade System:** `S` (95%+), `A` (85–94%), `B` (75–84%), `C` (65–74%), `D` (<65%)
-  - **Limb-Group Sub-Scores:** Separate accuracy metrics for upper body (arms/shoulders), lower body (legs/hips), and core alignment.
-  - **Timestamped Coaching Cues:** Flags high-deviation frames with specific joint angle corrections (e.g., *"0:14 — Raise right elbow ~20° higher"*).
-- **Cloud-Native Media Pipeline:** Direct browser-to-S3 video uploads via presigned URLs and relational analytics storage in PostgreSQL.
+## ✨ Features
 
-### 🚧 Planned Features
+- **Compare two videos:** score a practice video against a reference video, from the web page, the command line or the API.
+- **Works at different distances and body sizes:** landmarks are centered on the hips and scaled by torso length before they are compared.
+- **Handles timing differences:** Dynamic Time Warping (DTW), written in NumPy, matches up the two dances even when one is ahead or behind.
+- **Grade and breakdown:** an overall score, a letter grade, and separate scores for arms, legs and core.
 
-- **YouTube Importer:** Paste a YouTube link to import a reference video (via `yt-dlp`) instead of uploading a file. *Local/personal use only; it is not part of the public deployed app because of YouTube's Terms of Service.*
-- **Custom Start Points:** Choose where the choreography starts in the reference video and where it starts in your practice video (with an optional end point), so only the matching sections are compared.
-- **Audio Auto-Sync:** Lines up the two videos automatically by cross-correlating their music (onset-strength envelopes), with a confidence score and manual ±nudge controls when the audio doesn't match.
-- **Single-Dancer Tracking:** For group choreography, pick which dancer to follow; the tracker locks onto that person across frames (tracking-by-detection), so the skeleton never jumps between dancers.
-- **Project Overlay:** Projects the reference pose onto your own body in the practice video as a "ghost" skeleton, showing where you should be compared with where you are, with joints colored by error.
+  | Grade | S | A | B | C | D |
+  |---|---|---|---|---|---|
+  | Score | 95+ | 85–94 | 75–84 | 65–74 | under 65 |
 
----
+- **Timestamped notes:** up to five of the biggest mistakes, such as `0:04 left knee about 43° too bent`. On the web page, selecting one jumps both videos to that moment.
+- **Skeleton video:** draws your skeleton on your video, with joints colored green, yellow or red by how far off they are.
+- **Side-by-side video:** the reference next to your skeleton video, with your video's sound.
+- **Mirroring:** flips the reference left to right, for when you learned the dance as a mirror image.
+- **Saved analyses:** every analysis run through the web page or API is stored in PostgreSQL with its scores and notes.
 
-## 🗺️ Roadmap
+## 🛠️ Tech stack
 
-- **Step 0: Setup** 
-  - Run backend locally: create venv, install reqs, run uvicorn, run pytest
-  - Copy .env.example to .env and set a password
-  - setup local docker compose via `docker compose up -d`
-  - connect via `docker compose exec db psql ...`
-- **Step 1: Upload** 
-  - TBD
-  - Start/end point selection for the reference and practice videos
-  - YouTube importer (local only)
-  - Audio auto-sync of the start points
-- **Step 2: Pose Extraction** 
-  - TBD
-  - Single-dancer tracking for multi-person references
-- **Step 3: Normalization** 
-  - TBD
-- **Step 4: Alignment** 
-  - TBD
-- **Step 5: Scoring** 
-  - TBD
-  - Project overlay (reference ghost skeleton projected onto the practice video)
-- **Step 6: Database** 
-  - TBD
-- **Step 7: AWS Deploy** 
-  - TBD
+- **Computer vision:** MediaPipe Pose Landmarker, OpenCV, NumPy
+- **Frontend:** React, Vite, Tailwind CSS
+- **Backend:** Python 3.12, FastAPI, Pydantic
+- **Database:** PostgreSQL 17 in Docker, plain SQL with psycopg
+- **Testing:** pytest, GitHub Actions
+
+## 🚀 Setup
+
+You need **Python 3.12**, **Node.js 22.12+**, **Docker** and **ffmpeg** (used to add sound to the side-by-side video).
+
+**1. Get the code and create your settings file.** Run everything in steps 1–3 from the main folder.
+
+```bash
+git clone https://github.com/frfringle/Dancesync.git
+cd Dancesync
+cp .env.example .env
+```
+
+To use your own database password, change it in both `POSTGRES_PASSWORD` and `DATABASE_URL` before the next step.
+
+**2. Start the database and create the tables.** Run the last three commands only once.
+
+```bash
+docker compose up -d --wait
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U dancesync -d dancesync < db/schema.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U dancesync -d dancesync < db/migrations/001_scores_and_notes.sql
+docker compose exec -T db psql -U dancesync -d dancesync -c "INSERT INTO users (email, display_name) VALUES ('demo@example.com', 'Demo');"
+```
+
+The last command adds a demo user. There are no accounts yet, so every analysis is saved under user 1.
+
+**3. Download the pose model.**
+
+```bash
+bash backend/scripts/download_model.sh
+```
+
+**4. Install the Python packages.**
+
+```bash
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+**5. Install the web page's packages.** Run this from the main folder.
+
+```bash
+cd frontend
+npm install
+```
+
+## 💃 Usage
+
+### Web page
+
+This needs two terminals, with the database running. In the first, start the API from `backend/`:
+
+```bash
+.venv/bin/uvicorn app.main:app --reload --env-file ../.env
+```
+
+In the second, start the page from `frontend/`:
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173, choose two videos and select **Analyze**. Selecting a note jumps both videos to that moment.
+
+### Command line
+
+Run this from `backend/`. It doesn't need the database.
+
+```bash
+mkdir -p data
+.venv/bin/python -m scripts.analyze path/to/reference.mp4 path/to/practice.mp4 \
+  --overlay data/overlay.mp4 --side-by-side data/side.mp4
+```
+
+| Option | What it does |
+|---|---|
+| `--ref-end`, `--prac-end` | Stop each video at this many seconds |
+| `--mirror` | Flip the reference left to right |
+| `--overlay` | Where to save the skeleton video |
+| `--side-by-side` | Where to save the side-by-side video (needs `--overlay`) |
+
+Start both videos at the same point in the dance. For the best tracking, film one dancer in good light, with the whole body in frame and the camera at hip height.
+
+### API
+
+With the API running, open http://127.0.0.1:8000/docs to try it in the browser.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Check that the server is running |
+| `POST /analyses` | Upload two videos, get back scores, notes and an `id` |
+| `GET /analyses/{analysis_id}` | Read a saved analysis |
+
+## ✅ Tests
+
+From `backend/`:
+
+```bash
+.venv/bin/python -m pytest
+```
+
+The tests don't need the database or the pose model.
+
+## ⚠️ Known limitations
+
+- **The score range is narrow.** In one test, a professional dancing the same choreography scored 82, while standing frozen in one pose scored 68–70.
+- **Timing isn't scored yet.** DTW lines the dances up first, so dancing early or late barely changes the score.
+- **Camera position matters.** Angles are measured in 2D, so a low or tilted camera changes them.
+- **Dark or blurry video loses limbs.** Dark clothes on a dark background are the hardest to track.
+- **One dancer per video.** There is no way to choose who to follow.
+
+## 🚧 Planned
+
+- **Better scoring:** score timing and movement, and rely less on joints the tracker can't see clearly.
+- **Skeleton and side-by-side videos on the web page:** for now they're command line only.
+- **History page:** see your past analyses.
+- **AWS deployment:** with videos uploaded straight to Amazon S3. See the [planned architecture](docs/architecture.md).
+- **Background processing:** return right away and analyze the videos afterwards.
+- **Custom start points:** choose where the dance starts in each video. End points already work.
+- **Audio auto-sync:** line the two videos up by their music.
+- **Single-dancer tracking:** pick one dancer to follow in a group video.
+- **Ghost overlay:** draw the reference pose on top of your own body.
+- **YouTube importer:** local and personal use only, because of YouTube's Terms of Service.
