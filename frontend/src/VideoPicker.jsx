@@ -1,10 +1,45 @@
 import { useEffect, useState } from "react";
 
+function TimeField({ label, min, placeholder, value, onChange, onUseCurrent, canUseCurrent, disabled }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <label className="flex items-center gap-2 whitespace-nowrap">
+        <span className="w-14">{label}</span>
+        <input
+          type="number"
+          min={min}
+          step="0.1"
+          inputMode="decimal"
+          placeholder={placeholder}
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+          className="w-16 rounded-md border border-muted bg-panel px-2 py-1 tabular-nums placeholder:text-muted"
+        />
+        sec
+      </label>
+      {canUseCurrent && (
+        <button
+          type="button"
+          onClick={() => onChange(onUseCurrent())}
+          disabled={disabled}
+          aria-label={`${label} the current time`}
+          className="rounded text-accent underline underline-offset-4 hover:text-accent-dark disabled:opacity-50"
+        >
+          Use current time
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function VideoPicker({
   title,
   hint,
   file,
   onFile,
+  start,
+  onStart,
   end,
   onEnd,
   videoRef,
@@ -29,9 +64,8 @@ export default function VideoPicker({
     if (files[0] && !disabled) onFile(files[0]);
   }
 
-  function useCurrentTime() {
-    const seconds = videoRef.current?.currentTime ?? 0;
-    if (seconds > 0) onEnd(Math.max(0.1, seconds).toFixed(1));
+  function currentTime() {
+    return (videoRef.current?.currentTime ?? 0).toFixed(1);
   }
 
   const fileInput = (
@@ -108,32 +142,9 @@ export default function VideoPicker({
           <p className="mt-2 truncate text-sm text-muted" title={file.name}>
             {file.name}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <label className="flex items-center gap-2 whitespace-nowrap">
-              Stop at
-              <input
-                type="number"
-                min="0.1"
-                step="0.1"
-                inputMode="decimal"
-                placeholder="end"
-                value={end}
-                disabled={disabled}
-                onChange={(event) => onEnd(event.target.value)}
-                className="w-16 rounded-md border border-muted bg-panel px-2 py-1 tabular-nums placeholder:text-muted"
-              />
-              sec
-            </label>
-            {!cantPreview && (
-              <button
-                type="button"
-                onClick={useCurrentTime}
-                disabled={disabled}
-                className="rounded text-accent underline underline-offset-4 hover:text-accent-dark disabled:opacity-50"
-              >
-                Use current time
-              </button>
-            )}
+          <div className="mt-2 space-y-2">
+            <TimeField label="Start at" min="0" placeholder="0" value={start} onChange={onStart} onUseCurrent={currentTime} canUseCurrent={!cantPreview} disabled={disabled} />
+            <TimeField label="Stop at" min="0.1" placeholder="end" value={end} onChange={onEnd} onUseCurrent={currentTime} canUseCurrent={!cantPreview} disabled={disabled} />
           </div>
         </>
       )}

@@ -26,6 +26,7 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
 - **Timestamped notes:** up to five of the biggest mistakes, such as `0:04 left knee about 43° too bent`. On the web page, selecting one jumps both videos to that moment.
 - **Skeleton video:** draws your skeleton on your video, with joints colored green, yellow or red by how far off they are.
 - **Side-by-side video:** the reference next to your skeleton video, with your video's sound.
+- **Trimming:** choose where the dance starts and stops in each video, so walking into place doesn't count.
 - **Mirroring:** flips the reference left to right, for when you learned the dance as a mirror image.
 - **Saved analyses:** every analysis run through the web page or API is stored in PostgreSQL with its scores and notes.
 
@@ -113,12 +114,13 @@ mkdir -p data
 
 | Option | What it does |
 |---|---|
+| `--ref-start`, `--prac-start` | Start each video at this many seconds |
 | `--ref-end`, `--prac-end` | Stop each video at this many seconds |
 | `--mirror` | Flip the reference left to right |
 | `--overlay` | Where to save the skeleton video |
 | `--side-by-side` | Where to save the side-by-side video (needs `--overlay`) |
 
-Start both videos at the same point in the dance. For the best tracking, film one dancer in good light, with the whole body in frame and the camera at hip height.
+Set both videos to start at the same point in the dance. For the best tracking, film one dancer in good light, with the whole body in frame and the camera at hip height.
 
 ### API
 
@@ -155,7 +157,6 @@ The tests don't need the database or the pose model.
 - **History page:** see your past analyses.
 - **AWS deployment:** with videos uploaded straight to Amazon S3. See the [planned architecture](docs/architecture.md).
 - **Background processing:** return right away and analyze the videos afterwards.
-- **Custom start points:** choose where the dance starts in each video. End points already work.
 - **Audio auto-sync:** line the two videos up by their music.
 - **Single-dancer tracking:** pick one dancer to follow in a group video.
 - **Ghost overlay:** draw the reference pose on top of your own body.

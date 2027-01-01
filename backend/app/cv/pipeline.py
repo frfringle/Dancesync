@@ -18,13 +18,6 @@ def mirror(clip: dict) -> dict:
     return {**clip, "landmarks": flipped}
 
 
-def trim(clip: dict, end: float | None) -> dict:
-    """Keep only the first `end` seconds. None keeps everything."""
-    if end is None:
-        return clip
-    return {**clip, "landmarks": clip["landmarks"][:round(end*clip["fps"])]}
-
-
 def analyze(ref: dict, prac: dict) -> dict:
     """Two clips -> {"scores": {...}, "feedback": [...]}"""
     if np.isnan(ref["landmarks"]).any() or np.isnan(prac["landmarks"]).any():
@@ -37,17 +30,16 @@ def analyze(ref: dict, prac: dict) -> dict:
     cost = cost_matrix(ref_angles, prac_angles)
     _, path = dtw(cost)
     score = score_alignment(n_ref, n_prac, path)
-    feedback = find_feedback(windowed_errors(ref_angles, prac_angles, path, prac["fps"]))
+    first_frame = prac.get("first_frame", 0)
+    errors = windowed_errors(ref_angles, prac_angles, path, prac["fps"], first_frame)
+    feedback = find_feedback(errors, first_second=int(first_frame / prac["fps"]))
     return {"scores": score, "feedback": feedback, "frame_errors": frame_errors(ref_angles, prac_angles, path), "matched_frames": matched_frames(path)}
 
-def analyze_videos(ref_path, prac_path, model_path, ref_end=None, prac_end=None, mirror_ref=False) -> dict:
+def analyze_videos(ref_path, prac_path, model_path, ref_end=None, prac_end=None, mirror_ref=False,
+                   ref_start=None, prac_start=None) -> dict:
     """Two video files -> analyze() results, plus the two extracted clips."""
-    extracted_ref = extract_landmarks(video_path=ref_path, model_path=model_path)
-    extracted_prac = extract_landmarks(video_path=prac_path, model_path=model_path)
-    trimmed_ref = trim(extracted_ref, ref_end)
+    ref = extract_landmarks(ref_path, model_path, ref_end, ref_start)
+    prac = extract_landmarks(prac_path, model_path, prac_end, prac_start)
     if mirror_ref:
-        trimmed_ref = mirror(trimmed_ref)
-    trimmed_prac = trim(extracted_prac, prac_end)
-
-    analyzed = analyze(trimmed_ref, trimmed_prac)
-    return {**analyzed, "ref": extracted_ref, "prac": extracted_prac}
+        ref = mirror(ref)
+    return {**analyze(ref, prac), "ref": ref, "prac": prac}

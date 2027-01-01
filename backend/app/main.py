@@ -18,6 +18,8 @@ def create_analysis(
     ref_end: float | None = Form(None, gt=0),
     prac_end: float | None = Form(None, gt=0),
     mirror_ref: bool = Form(False),
+    ref_start: float | None = Form(None, ge=0),
+    prac_start: float | None = Form(None, ge=0),
 ):
     with tempfile.TemporaryDirectory() as tmp:
         ref_path = f"{tmp}/ref"
@@ -31,8 +33,9 @@ def create_analysis(
         try:
             res = analyze_videos(
                 ref_path,
-                prac_path, "models/pose_landmarker_full.task", ref_end, prac_end, mirror_ref)
-            analysis_id = save_analysis(res, ref_end)
+                prac_path, "models/pose_landmarker_full.task", ref_end, prac_end, mirror_ref,
+                ref_start, prac_start)
+            analysis_id = save_analysis(res, ref_end, ref_start, prac_start)
             return {**res, "id": analysis_id}
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error))

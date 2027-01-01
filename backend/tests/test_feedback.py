@@ -17,6 +17,17 @@ def test_right_sec():
     assert feedback[0]["error"] == -40
     assert error.shape == (3, 8)
 
+def test_windows_follow_the_video_clock():
+    # 45 frames were trimmed off, so the first window is only the half second from 1.5 to 2.0
+    ref = np.zeros((60, 8))
+    prac = np.zeros((60, 8))
+    prac[:15, 0] = 50
+    path = np.stack([np.arange(60), np.arange(60)], axis=1)
+    errors = windowed_errors(ref, prac, path, 30, first_frame=45)
+    np.testing.assert_allclose(errors[:, 0], [50, 0, 0])
+    notes = find_feedback(errors, first_second=1)
+    assert [note["second"] for note in notes] == [1]
+
 def test_no_mistakes():
     ref = np.full((90, 8), 90)
     error = windowed_errors(ref_angles=ref, prac_angles=ref, path=np.stack([np.arange(90), np.arange(90)], axis=1),

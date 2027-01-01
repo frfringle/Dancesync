@@ -3,7 +3,9 @@ const ADVICE = {
   "no dancer found in some frames":
     "We lost the dancer in part of a video. Use a clip with one dancer, good light and the whole body in frame.",
   "torso length is missing or is zero":
-    "We couldn't find a full body in one of the videos. Check that the shoulders and hips are visible, and that the end times are right.",
+    "We couldn't find a full body in one of the videos. Check that the shoulders and hips are visible, and that the start and stop times are right.",
+  "nothing left after trimming":
+    "One of the start times is past the stop time or the end of the video. Check both videos.",
   "Could not open video source":
     "One of those files couldn't be read as a video. Try exporting it as an MP4.",
 };
@@ -11,12 +13,15 @@ const ADVICE = {
 const SERVER_PROBLEM =
   "The server couldn't finish this. Check that the API and the database are both running, then try again.";
 
-export async function analyzeVideos({ reference, practice, referenceEnd, practiceEnd, mirror }) {
+export async function analyzeVideos(input) {
+  const { reference, practice, referenceStart, referenceEnd, practiceStart, practiceEnd, mirror } = input;
   const form = new FormData();
   form.append("ref", reference);
   form.append("practice", practice);
   form.append("mirror_ref", mirror);
-  // An empty end time means "use the whole video", so it isn't sent at all.
+  // An empty time means "from the beginning" or "to the end", so it isn't sent at all.
+  if (referenceStart) form.append("ref_start", referenceStart);
+  if (practiceStart) form.append("prac_start", practiceStart);
   if (referenceEnd) form.append("ref_end", referenceEnd);
   if (practiceEnd) form.append("prac_end", practiceEnd);
 
@@ -35,7 +40,7 @@ export async function analyzeVideos({ reference, practice, referenceEnd, practic
     throw new Error(known ? ADVICE[known] : body.detail);
   }
   if (response.status === 422) {
-    throw new Error("Check the end times. They need to be numbers above 0.");
+    throw new Error("Check the times. Starts can't be below 0, and stops must be above 0.");
   }
   throw new Error(SERVER_PROBLEM);
 }

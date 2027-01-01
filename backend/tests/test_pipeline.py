@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.cv.pipeline import analyze, trim, mirror
+from app.cv.pipeline import analyze, mirror
 import pytest
 
 
@@ -16,16 +16,16 @@ def test_perfect_copy():
     assert scores["grade"] == "S"
     assert tested["feedback"] == []
 
-def test_trim():
-    p = fake_clip()
-    trimmed = trim(p, 1.0)
-    assert trimmed["landmarks"].shape[0] == 30
-    assert p["landmarks"].shape[0] == 60
-
-def test_no_trim():
-    p = fake_clip()
-    trimmed = trim(p, None)
-    assert trimmed["landmarks"].shape[0] == 60
+def test_notes_use_the_video_clock():
+    # Same dance, but the practice has 2.5 seconds trimmed off the front.
+    rng = np.random.default_rng(1)
+    ref = {**fake_clip(), "landmarks": rng.random((90, 33, 4))}
+    dance = rng.random((90, 33, 4))
+    late = {**ref, "landmarks": dance, "first_frame": 75}
+    notes = analyze(ref, late)["feedback"]
+    assert notes
+    assert all(2 <= note["second"] <= 5 for note in notes)
+    assert notes[0]["message"].startswith(f"0:0{notes[0]['second']} ")
 
 def test_lost_dancer():
     p = fake_clip()

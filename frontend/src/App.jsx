@@ -3,7 +3,15 @@ import { analyzeVideos } from "./api.js";
 import Results from "./Results.jsx";
 import VideoPicker from "./VideoPicker.jsx";
 
-const EMPTY = { reference: null, practice: null, referenceEnd: "", practiceEnd: "", mirror: false };
+const EMPTY = {
+  reference: null,
+  practice: null,
+  referenceStart: "",
+  referenceEnd: "",
+  practiceStart: "",
+  practiceEnd: "",
+  mirror: false,
+};
 
 export default function App() {
   const [input, setInput] = useState(EMPTY);
@@ -43,21 +51,28 @@ export default function App() {
     [referenceVideo.current, practiceVideo.current].filter(Boolean).forEach(action);
   }
 
+  // Put both videos on the same moment of the dance. `second` is a time in the
+  // practice video. The dance can start at a different time in each video, so
+  // the reference usually needs a different time.
   function seekBoth(second) {
-    eachVideo((video) => {
-      video.pause();
-      video.currentTime = second;
-    });
+    const practiceStart = Number(input.practiceStart);
+    const referenceStart = Number(input.referenceStart);
+    const intoDance = Math.max(0, second - practiceStart);
+    if (practiceVideo.current) practiceVideo.current.currentTime = practiceStart + intoDance;
+    if (referenceVideo.current) referenceVideo.current.currentTime = referenceStart + intoDance;
+  }
+
+  function showNote(second) {
+    eachVideo((video) => video.pause());
+    seekBoth(second);
   }
 
   function togglePlayBoth() {
     if (playing) return eachVideo((video) => video.pause());
     const start = practiceVideo.current?.ended ? 0 : (practiceVideo.current?.currentTime ?? 0);
     if (referenceVideo.current) referenceVideo.current.muted = true; // one soundtrack is enough
-    eachVideo((video) => {
-      video.currentTime = start;
-      video.play().catch(() => {});
-    });
+    seekBoth(start);
+    eachVideo((video) => video.play().catch(() => {}));
   }
 
   return (
@@ -74,7 +89,9 @@ export default function App() {
               title="Reference"
               hint="The dance you want to match"
               file={input.reference}
-              onFile={(reference) => change({ reference, referenceEnd: "" })}
+              onFile={(reference) => change({ reference, referenceStart: "", referenceEnd: "" })}
+              start={input.referenceStart}
+              onStart={(referenceStart) => change({ referenceStart })}
               end={input.referenceEnd}
               onEnd={(referenceEnd) => change({ referenceEnd })}
               videoRef={referenceVideo}
@@ -84,7 +101,9 @@ export default function App() {
               title="Practice"
               hint="Your own take of the same dance"
               file={input.practice}
-              onFile={(practice) => change({ practice, practiceEnd: "" })}
+              onFile={(practice) => change({ practice, practiceStart: "", practiceEnd: "" })}
+              start={input.practiceStart}
+              onStart={(practiceStart) => change({ practiceStart })}
               end={input.practiceEnd}
               onEnd={(practiceEnd) => change({ practiceEnd })}
               videoRef={practiceVideo}
@@ -132,7 +151,7 @@ export default function App() {
             {status === "idle" && (
               <p className="text-sm text-muted">
                 {ready
-                  ? "Both videos should start at the same point in the dance. If one keeps going after the dance ends, set where it stops."
+                  ? "Set each video to start and stop at the same points in the dance, so walking into place doesn't count."
                   : "Add both videos to get a grade, a score for your arms, legs and core, and the moments to work on."}
               </p>
             )}
@@ -152,7 +171,7 @@ export default function App() {
                 {error}
               </p>
             )}
-            {status === "done" && <Results result={result} onSeek={seekBoth} />}
+            {status === "done" && <Results result={result} onSeek={showNote} />}
           </div>
         </div>
       </form>
