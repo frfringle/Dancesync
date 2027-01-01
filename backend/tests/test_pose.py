@@ -32,10 +32,12 @@ def seen(monkeypatch):
             pass
 
         def detect_for_video(self, image, timestamp_ms):
-            frames.append(round(image.numpy_view().mean() / 4))
+            frames.append(round(image.mean() / 4))
             point = SimpleNamespace(x=0.5, y=0.5, z=0.0, visibility=1.0)
             return SimpleNamespace(pose_landmarks=[[point] * 33])
 
+    # A real mp.Image loads MediaPipe's graphics libraries, which CI doesn't have.
+    monkeypatch.setattr(pose.mp, "Image", lambda image_format, data: data)
     monkeypatch.setattr(pose, "BaseOptions", lambda **kwargs: None)
     monkeypatch.setattr(pose.vision, "PoseLandmarkerOptions", lambda **kwargs: None)
     monkeypatch.setattr(pose.vision.PoseLandmarker, "create_from_options", lambda options: FakeLandmarker())
