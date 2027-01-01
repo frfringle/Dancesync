@@ -1,9 +1,11 @@
-## 🏗️ System Architecture
+## 🏗️ System Architecture (planned)
+
+This is the target design. Today the React frontend, the FastAPI backend and a local PostgreSQL database exist, and videos are uploaded straight to the backend. Amazon S3 and Amazon RDS are not set up yet.
 
 ```mermaid
 flowchart LR
     React["<b>React Frontend</b><br/>(Vite + Tailwind)"]
-    FastAPI["<b>FastAPI Backend</b><br/>(OpenCV · MediaPipe · SciPy)"]
+    FastAPI["<b>FastAPI Backend</b><br/>(OpenCV · MediaPipe · NumPy)"]
     S3[("<b>Amazon S3</b><br/>Videos & Landmark JSON")]
     RDS[("<b>Amazon RDS</b><br/>PostgreSQL")]
 
