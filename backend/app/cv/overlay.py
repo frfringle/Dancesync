@@ -27,7 +27,8 @@ def draw_skeleton(frame: np.ndarray, landmarks: np.ndarray, errors: np.ndarray) 
     for col, (_, middle, _) in enumerate(JOINTS.values()):
         cv2.circle(frame, points[middle].tolist(), 12, joint_color(errors[col]), -1)
 
-def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, errors: np.ndarray) -> None:
+def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, errors: np.ndarray, first_frame: int = 0) -> None:
+    """Draw the skeleton on every analyzed frame. Both arrays start at first_frame of the video."""
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise ValueError("Could not open video")
@@ -37,6 +38,8 @@ def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, errors
     if not writer.isOpened():
         raise ValueError("Could not open writer")
     try:
+        if first_frame > 0:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, first_frame)  # skip the part that was trimmed off
         for k in range(len(errors)):
             ok, frame = cap.read()
             if not ok:
@@ -100,9 +103,9 @@ def stitch(ref_path: str, overlay_path: str, out_path: str, offset: float, mirro
         cap_overlay.release()
         writer.release()
 
-def add_audio(video_path: str, audio_path: str, out_path: str) -> None:
-    """Copy the sound from audio_path onto video_path."""
+def add_audio(video_path: str, audio_path: str, out_path: str, start: float = 0) -> None:
+    """Copy the sound from audio_path, beginning at `start` seconds, onto video_path."""
     subprocess.run(["ffmpeg", "-y", "-v", "error",
-                    "-i", video_path, "-i", audio_path,
+                    "-i", video_path, "-ss", str(start), "-i", audio_path,
                     "-map", "0:v", "-map", "1:a?",
                     "-c:v", "copy", "-c:a", "aac", "-shortest", out_path], check=True)

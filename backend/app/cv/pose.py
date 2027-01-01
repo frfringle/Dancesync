@@ -4,13 +4,21 @@ import cv2
 import numpy as np
 
 
+def frame_range(start: float | None, end: float | None, fps: float) -> tuple[int, int | None]:
+    """Seconds -> (first frame to keep, first frame after the end). None means the end of the video."""
+    first = round((start or 0) * fps)
+    last = None if end is None else round(end * fps)
+    if last is not None and last <= first:
+        raise ValueError("nothing left after trimming")
+    return first, last
 
-def extract_landmarks(video_path: str, model_path: str) -> dict:
-    """Returns {"landmarks": (T,33,4) float32, "timestamps_ms": (T,), "fps": float}"""
+def extract_landmarks(video_path: str, model_path: str, end: float | None = None, start: float | None = None) -> dict:
+    """Find the dancer in every frame from `start` to `end` (seconds). Other frames are never processed.
+    Returns {"landmarks": (T,33,4) float32, "timestamps_ms": (T,), "fps": float, "width", "height",
+    "first_frame": frames skipped at the front, "duration": seconds in the whole video}"""
     options = vision.PoseLandmarkerOptions(num_poses=1, running_mode=vision.RunningMode.VIDEO,
                                            base_options=BaseOptions(model_asset_path=model_path))
     cap = cv2.VideoCapture(video_path)
-    frame_index = 0
     fps = cap.get(cv2.CAP_PROP_FPS)
     timestamps = []
     frames = []
@@ -18,8 +26,13 @@ def extract_landmarks(video_path: str, model_path: str) -> dict:
     if not cap.isOpened():
         raise ValueError("Could not open video source")
     try:
+        first, last = frame_range(start, end, fps)
+        total = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+        if first > 0:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, first)  # jump straight to the start
+        frame_index = first
         with vision.PoseLandmarker.create_from_options(options) as landmarker:
-            while True:
+            while last is None or frame_index < last:
                 ok, frame = cap.read()
 
                 if not ok:
@@ -36,4 +49,9 @@ def extract_landmarks(video_path: str, model_path: str) -> dict:
                 frame_index += 1
     finally:
         cap.release()
-    return {"landmarks": np.array(frames, dtype=np.float32), "timestamps_ms": np.array(timestamps), "fps": fps, "width":w, "height":h}
+    if not frames:
+        raise ValueError("nothing left after trimming")
+    # Some files don't say how many frames they have, so never go below what we read.
+    duration = max(total, frame_index) / fps
+    return {"landmarks": np.array(frames, dtype=np.float32), "timestamps_ms": np.array(timestamps), "fps": fps,
+            "width": w, "height": h, "first_frame": first, "duration": duration}
