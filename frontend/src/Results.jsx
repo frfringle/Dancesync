@@ -4,11 +4,11 @@ const PARTS = [
   ["core", "Core"],
 ];
 
-// "0:04 left knee about 43° too bent" -> ["0:04", "Left knee about 43° too bent"]
+// "0:04 Bend your left knee less (43° off)" -> ["0:04", "Bend your left knee less", "(43° off)"]
 function splitMessage(message) {
   const space = message.indexOf(" ");
-  const text = message.slice(space + 1);
-  return [message.slice(0, space), text[0].toUpperCase() + text.slice(1)];
+  const angle = message.lastIndexOf(" (");
+  return [message.slice(0, space), message.slice(space + 1, angle), message.slice(angle + 1)];
 }
 
 export default function Results({ result, onSeek }) {
@@ -47,7 +47,7 @@ export default function Results({ result, onSeek }) {
           <p className="mt-1 text-sm text-muted">Select a note to see that moment in both videos.</p>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {feedback.map((note) => {
-              const [time, text] = splitMessage(note.message);
+              const [time, text, angle] = splitMessage(note.message);
               return (
                 <li key={note.second}>
                   <button
@@ -56,7 +56,9 @@ export default function Results({ result, onSeek }) {
                     className="flex w-full gap-3 px-2 py-2.5 text-left transition-colors duration-150 hover:bg-accent-soft"
                   >
                     <span className="font-medium text-accent tabular-nums">{time}</span>
-                    <span>{text}</span>
+                    <span>
+                      {text} <span className="text-sm whitespace-nowrap text-muted">{angle}</span>
+                    </span>
                   </button>
                 </li>
               );
