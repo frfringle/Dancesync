@@ -8,7 +8,11 @@ Problem: I suck at dancing, but what am I doing wrong? I watch my own recordings
 
 Dancesync is a full-stack web application that evaluates dance execution by comparing a user's practice video against a professional reference performance. Using skeletal pose estimation, biomechanical vector normalization, and temporal sequence alignment, Dancesync calculates an overall accuracy percentage, assigns a letter grade (**S, A, B, C, D**), and pinpoints timestamped joint-level adjustments.
 
-<!-- TODO: demo GIF -->
+<p align="center">
+  <img src="docs/demo.gif" width="320" alt="A practice video with the tracked skeleton drawn on top. Joints turn green, yellow or red depending on how far they are from the reference.">
+</p>
+
+<p align="center"><em>Green joints match the reference, yellow are a bit off, red need work.</em></p>
 
 <!-- TODO: "How it works" section: extract, normalize, angles, DTW, score, feedback, and why each step exists -->
 
