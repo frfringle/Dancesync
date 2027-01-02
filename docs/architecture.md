@@ -1,6 +1,6 @@
 ## 🏗️ System Architecture (planned)
 
-This is the target design. Today the React frontend, the FastAPI backend and a local PostgreSQL database exist, and videos are uploaded straight to the backend. Amazon S3 and Amazon RDS are not set up yet.
+This is the target design. Today the React frontend, the FastAPI backend, a local PostgreSQL database and a private Amazon S3 bucket exist. Videos are uploaded to the backend, which analyzes them and then stores them in S3. Direct uploads from the browser, saved landmarks and Amazon RDS are not built yet.
 
 ```mermaid
 flowchart LR

@@ -42,6 +42,7 @@ You give it two videos: a reference to use as a guide, and your own practice.
 - **Trimming:** choose where the dance starts and stops in each video, so walking into place doesn't count.
 - **Mirroring:** flips the reference left to right, for when you learned the dance as a mirror image.
 - **Saved analyses:** every analysis run through the web page or API is stored in PostgreSQL with its scores and notes.
+- **Private video storage:** uploaded videos can be kept in a private Amazon S3 bucket. This is optional.
 
 ## 🛠️ Tech stack
 
@@ -49,6 +50,7 @@ You give it two videos: a reference to use as a guide, and your own practice.
 - **Frontend:** React, Vite, Tailwind CSS
 - **Backend:** Python 3.12, FastAPI, Pydantic
 - **Database:** PostgreSQL 17 in Docker, plain SQL with psycopg
+- **Storage:** Amazon S3 with boto3
 - **Testing:** pytest, GitHub Actions
 
 ## 🚀 Setup
@@ -97,6 +99,15 @@ cd frontend
 npm install
 ```
 
+**6. Optional: keep uploaded videos in Amazon S3.** Without this, videos are deleted once they've been analyzed.
+
+Create a private S3 bucket and sign in with the AWS CLI (`aws login --profile your-aws-profile`). Then add both settings to `.env` and restart the API:
+
+```bash
+S3_BUCKET=your-bucket-name
+AWS_PROFILE=your-aws-profile
+```
+
 ## 💃 Usage
 
 ### Web page
@@ -133,7 +144,7 @@ mkdir -p data
 | `--overlay` | Where to save the skeleton video |
 | `--side-by-side` | Where to save the side-by-side video (needs `--overlay`) |
 
-Set both videos to start at the same point in the dance. For the best tracking, film one dancer in good light, with the whole body in frame and the camera at hip height.
+Uploads through the page or the API can be up to 5 minutes and 500 MB each. Set both videos to start at the same point in the dance. For the best tracking, film one dancer in good light, with the whole body in frame and the camera at hip height.
 
 ### API
 
@@ -168,7 +179,7 @@ The tests don't need the database or the pose model.
 - **Better scoring:** score timing and movement, and rely less on joints the tracker can't see clearly.
 - **Skeleton and side-by-side videos on the web page:** for now they're command line only.
 - **History page:** see your past analyses.
-- **AWS deployment:** with videos uploaded straight to Amazon S3. See the [planned architecture](docs/architecture.md).
+- **AWS deployment:** with videos going from the browser straight to Amazon S3. See the [planned architecture](docs/architecture.md).
 - **Background processing:** return right away and analyze the videos afterwards.
 - **Audio auto-sync:** line the two videos up by their music.
 - **Single-dancer tracking:** pick one dancer to follow in a group video.

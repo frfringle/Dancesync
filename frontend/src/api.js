@@ -8,6 +8,10 @@ const ADVICE = {
     "One of the start times is past the stop time or the end of the video. Check both videos.",
   "Could not open video source":
     "One of those files couldn't be read as a video. Try exporting it as an MP4.",
+  "video is over 5 minutes": "Videos can be up to 5 minutes long. Cut the clip down and try again.",
+  "video is over 500 MB": "Videos can be up to 500 MB. Export a smaller version and try again.",
+  "could not store the videos":
+    "The videos were analyzed but couldn't be saved to S3. Sign in to AWS again or check the bucket name, then retry.",
 };
 
 const SERVER_PROBLEM =
@@ -35,9 +39,10 @@ export async function analyzeVideos(input) {
 
   const body = await response.json().catch(() => null);
   // `detail` is text for our own errors, but a list when FastAPI rejects a field.
-  if (response.status === 422 && typeof body?.detail === "string") {
+  if (typeof body?.detail === "string") {
     const known = Object.keys(ADVICE).find((message) => body.detail.startsWith(message));
-    throw new Error(known ? ADVICE[known] : body.detail);
+    if (known) throw new Error(ADVICE[known]);
+    if (response.status === 422) throw new Error(body.detail);
   }
   if (response.status === 422) {
     throw new Error("Check the times. Starts can't be below 0, and stops must be above 0.");
