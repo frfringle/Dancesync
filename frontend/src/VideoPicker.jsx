@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 
+// The API checks these too. Checking here saves waiting for an upload that will be refused.
+const MAX_SECONDS = 5 * 60;
+const MAX_BYTES = 500 * 1024 * 1024;
+
 function TimeField({ label, min, placeholder, value, onChange, onUseCurrent, canUseCurrent, disabled }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -49,6 +53,7 @@ export default function VideoPicker({
   const [url, setUrl] = useState(null);
   const [cantPreview, setCantPreview] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [problem, setProblem] = useState("");
 
   // Give the browser a temporary address for the chosen file so <video> can play
   // it, and free it again when the file changes.
@@ -61,7 +66,23 @@ export default function VideoPicker({
   }, [file]);
 
   function choose(files) {
-    if (files[0] && !disabled) onFile(files[0]);
+    if (!files[0] || disabled) return;
+    if (files[0].size > MAX_BYTES) return refuse("That video is over 500 MB. Export a smaller version and try again.");
+    setProblem("");
+    onFile(files[0]);
+  }
+
+  function refuse(message) {
+    setProblem(message);
+    onFile(null);
+  }
+
+  // The browser only knows the length once it has opened the file.
+  function checkLength(event) {
+    const seconds = event.currentTarget.duration;
+    if (Number.isFinite(seconds) && seconds > MAX_SECONDS + 1) {
+      refuse("That video is over 5 minutes. Cut it down and try again.");
+    }
   }
 
   function currentTime() {
@@ -118,6 +139,7 @@ export default function VideoPicker({
           </svg>
           <span className="font-medium">Choose a video</span>
           <span className="max-w-[24ch] text-sm text-muted">{hint}</span>
+          <span className="text-sm text-muted">Up to 5 minutes, 500 MB</span>
           {fileInput}
         </label>
       ) : cantPreview ? (
@@ -132,9 +154,16 @@ export default function VideoPicker({
           playsInline
           preload="auto"
           onError={() => url && setCantPreview(true)}
+          onLoadedMetadata={checkLength}
           className={`aspect-9/16 max-h-[68vh] w-full rounded-lg bg-stage object-contain ${dragging ? "outline-2 outline-accent" : ""}`}
           {...videoEvents}
         />
+      )}
+
+      {problem && (
+        <p role="alert" className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+          {problem}
+        </p>
       )}
 
       {file && (
