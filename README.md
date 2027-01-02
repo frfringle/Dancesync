@@ -9,10 +9,10 @@ Problem: I suck at dancing, but what am I doing wrong? I watch my own recordings
 Dancesync is a full-stack web application that evaluates dance execution by comparing a user's practice video against a professional reference performance. Using skeletal pose estimation, biomechanical vector normalization, and temporal sequence alignment, Dancesync calculates an overall accuracy percentage, assigns a letter grade (**S, A, B, C, D**), and pinpoints timestamped joint-level adjustments.
 
 <p align="center">
-  <img src="docs/demo.gif" width="320" alt="A practice video with the tracked skeleton drawn on top. Joints turn green, yellow or red depending on how far they are from the reference.">
+  <img src="docs/demo.gif" width="320" alt="A practice video with the tracked skeleton drawn on top. The arm that needs fixing lights up orange, with a caption that says what to change.">
 </p>
 
-<p align="center"><em>Green joints match the reference, yellow are a bit off, red need work.</em></p>
+<p align="center"><em>The joint to fix lights up, with what to change.</em></p>
 
 ## 🔍 How it works
 
@@ -36,8 +36,8 @@ You give it two videos: a reference to use as a guide, and your own practice.
   |---|---|---|---|---|---|
   | Score | 95+ | 85–94 | 75–84 | 65–74 | under 65 |
 
-- **Timestamped notes:** up to five of the biggest mistakes, such as `0:04 left knee about 43° too bent`. On the web page, selecting one jumps both videos to that moment.
-- **Skeleton video:** draws your skeleton on your video, with joints colored green, yellow or red by how far off they are.
+- **Timestamped notes:** up to five of the biggest mistakes, such as `0:04 Bend your left knee less (43° off)`. On the web page, selecting one jumps both videos to that moment.
+- **Skeleton video:** draws your skeleton on your video. When there's a note, it lights up the joint to fix and says what to change, such as `Bend your left elbow less`.
 - **Side-by-side video:** the reference next to your skeleton video, with your video's sound.
 - **Trimming:** choose where the dance starts and stops in each video, so walking into place doesn't count.
 - **Mirroring:** flips the reference left to right, for when you learned the dance as a mirror image.

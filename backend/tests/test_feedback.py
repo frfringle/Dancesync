@@ -1,9 +1,11 @@
-from app.cv.feedback import describe, windowed_errors, find_feedback, frame_errors
+from app.cv.feedback import how_to_fix, windowed_errors, find_feedback, frame_errors
 import numpy as np
 
-def test_direction():
-    assert "too bent" in describe("left_knee", -43.3)
-    assert "too straight" in describe("left_knee", 43.3)
+def test_how_to_fix():
+    assert how_to_fix("left_knee", -43.3) == "Bend your left knee less"
+    assert how_to_fix("right_elbow", 43.3) == "Bend your right elbow more"
+    assert how_to_fix("left_shoulder", -43.3) == "Raise your left arm more"
+    assert how_to_fix("left_shoulder", 43.3) == "Raise your left arm less"
 
 def test_right_sec():
     ref = np.full((90, 8), 90)
@@ -15,6 +17,7 @@ def test_right_sec():
     assert feedback[0]["second"] == 1
     assert feedback[0]["joint"] == "left_knee"
     assert feedback[0]["error"] == -40
+    assert feedback[0]["message"] == "0:01 Bend your left knee less (40° off)"
     assert error.shape == (3, 8)
 
 def test_windows_follow_the_video_clock():

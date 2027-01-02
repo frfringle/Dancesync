@@ -42,7 +42,7 @@ def main():
         print(note["message"])
 
     if args.overlay:
-        render_overlay(args.practice, args.overlay, extracted_prac["landmarks"], analyzed["frame_errors"], extracted_prac["first_frame"])
+        render_overlay(args.practice, args.overlay, extracted_prac["landmarks"], analyzed["feedback"], extracted_prac["first_frame"])
         if args.side_by_side:
             first = analyzed["matched_frames"][:30]
             ref_times = first / extracted_ref["fps"]

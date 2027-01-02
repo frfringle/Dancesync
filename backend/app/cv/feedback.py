@@ -13,13 +13,12 @@ def windowed_errors(ref_angles: np.ndarray, prac_angles: np.ndarray, path: np.nd
         ang.append(diff[seconds == s].mean(axis=0))
     return np.stack(ang)
 
-def describe(joint: str, error: float) -> str:
-    """('left_knee', -43.3) -> 'left knee about 43° too bent'"""
-    joint_name = joint.replace("_", " ")
-    if "shoulder" in joint:
-        return f'{joint_name.split()[0]} arm about {round(abs(error))}° too {"close to" if error < 0 else "far from"} your body'
-    else:
-        return f'{joint_name} about {round(abs(error))}° too {"bent" if error < 0 else "straight"}'
+def how_to_fix(joint: str, error: float) -> str:
+    """('left_knee', -43.3) -> 'Bend your left knee less'"""
+    side, part = joint.split("_")
+    if part == "shoulder":  # a small angle means the arm is too close to the body
+        return f"Raise your {side} arm {'more' if error < 0 else 'less'}"
+    return f"Bend your {side} {part} {'less' if error < 0 else 'more'}"
 
 def find_feedback(errors: np.ndarray, min_error: float = 30, top: int = 5, first_second: int = 0) -> list[dict]:
     """(W,8) errors -> up to `top` notes, in time order. Row 0 is `first_second` of the video."""
@@ -31,7 +30,7 @@ def find_feedback(errors: np.ndarray, min_error: float = 30, top: int = 5, first
         if abs(error) < min_error:
             continue
         else:
-            ret.append({"second":second, "joint":joint, "error":error, "message":f"{second // 60}:{second % 60:02d} {describe(joint, error)}"})
+            ret.append({"second":second, "joint":joint, "error":error, "message":f"{second // 60}:{second % 60:02d} {how_to_fix(joint, error)} ({round(abs(error))}° off)"})
 
     ret = sorted(ret, key=lambda x: abs(x["error"]), reverse=True)[:top]
     return sorted(ret, key=lambda x: x["second"])
