@@ -14,7 +14,16 @@ Dancesync is a full-stack web application that evaluates dance execution by comp
 
 <p align="center"><em>Green joints match the reference, yellow are a bit off, red need work.</em></p>
 
-<!-- TODO: "How it works" section: extract, normalize, angles, DTW, score, feedback, and why each step exists -->
+## 🔍 How it works
+
+You give it two videos: a reference to use as a guide, and your own practice.
+
+1. **Extract the joints.** MediaPipe finds 33 body points, like shoulders, elbows and knees, in every frame of both videos.
+2. **Normalize them.** Everybody is built differently and stands at a different distance from the camera. So each point is measured relative to the body: centered on the hips, in torso lengths instead of pixels.
+3. **Measure the angles.** Each key joint is the middle point of an angle made with its two neighbors. The elbow's angle, for example, comes from the shoulder, elbow and wrist. That describes the pose itself, not where you are on the screen.
+4. **Line up the timing.** If you hit the right pose half a second late, comparing frame 100 to frame 100 would mark it wrong. Dynamic Time Warping gives every pair of frames a cost, which is how different their angles are, then finds the cheapest way to match up the two dances.
+5. **Score it.** The closer each joint angle is to the reference, the more points it earns, down to zero at 60° off. Arms and legs are also scored on which way each limb points. Arms, legs and core each get a percent, and their average becomes the overall score and letter grade.
+6. **Pick the notes.** For each second, the app finds the joint that is furthest off. It skips anything under 30°, then shows up to five of the biggest mistakes.
 
 ## ✨ Features
 
