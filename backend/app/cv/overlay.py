@@ -1,50 +1,74 @@
 import numpy as np
 from app.cv.scoring import LIMBS
 from app.cv.angles import JOINTS
+from app.cv.feedback import how_to_fix
 import cv2, subprocess
+
+# OpenCV colors are blue, green, red
+WHITE = (255, 255, 255)
+HIGHLIGHT = (0, 120, 255)  # orange
 
 def add_label(frame: np.ndarray, text: str) -> None:
     """Write outlined text in the top-left corner, in place."""
     cv2.putText(frame, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 8)
     cv2.putText(frame, text, (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
 
-def joint_color(error: float) -> tuple[int, int, int]:
-    """Under 15 degrees green, under 30 yellow, otherwise red."""
-    colors = {
-        15: (0, 200, 0),
-        30: (0, 215, 215),
-    }
-    for err, color in colors.items():
-        if error < err:
-            return color
-    return 0, 0, 255
+def current_note(notes: list[dict], seconds: float, hold: float = 1) -> dict | None:
+    """The newest note that started less than `hold` seconds ago, if there is one."""
+    started = [note for note in notes if note["second"] <= seconds < note["second"] + hold]
+    return max(started, key=lambda note: note["second"], default=None)
 
-def draw_skeleton(frame: np.ndarray, landmarks: np.ndarray, errors: np.ndarray) -> None:
-    """Draw bones and colored joints onto one frame, in place."""
+def draw_skeleton(frame: np.ndarray, landmarks: np.ndarray, joint: str | None = None) -> None:
+    """Draw a plain white skeleton onto one frame, in place. `joint` is the one to fix: it and its bones stand out."""
     points = (landmarks[:, :2] * (frame.shape[1], frame.shape[0])).astype(int)
-    for limb in LIMBS + [(11, 12), (11, 23), (12, 24), (23, 24)]:
-        cv2.line(frame, points[limb[0]].tolist(), points[limb[1]].tolist(), (255, 255, 255), 6)
-    for col, (_, middle, _) in enumerate(JOINTS.values()):
-        cv2.circle(frame, points[middle].tolist(), 12, joint_color(errors[col]), -1)
+    size = frame.shape[1] / 1080  # so it looks the same on small and large videos
+    thin, thick, dot = [max(1, round(pixels * size)) for pixels in (5, 14, 24)]
+    for a, b in LIMBS + [(11, 12), (11, 23), (12, 24), (23, 24)]:
+        cv2.line(frame, points[a].tolist(), points[b].tolist(), WHITE, thin, cv2.LINE_AA)
+    if joint:
+        a, middle, b = [points[index].tolist() for index in JOINTS[joint]]
+        cv2.line(frame, a, middle, HIGHLIGHT, thick, cv2.LINE_AA)
+        if "shoulder" not in joint:  # its second line is the side of the torso, which isn't what moves
+            cv2.line(frame, middle, b, HIGHLIGHT, thick, cv2.LINE_AA)
+        cv2.circle(frame, middle, dot, WHITE, -1, cv2.LINE_AA)
+        cv2.circle(frame, middle, round(dot * 0.7), HIGHLIGHT, -1, cv2.LINE_AA)
 
-def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, errors: np.ndarray, first_frame: int = 0) -> None:
-    """Draw the skeleton on every analyzed frame. Both arrays start at first_frame of the video."""
+def draw_caption(frame: np.ndarray, text: str) -> None:
+    """Write text in a dark box near the top of the frame, in place."""
+    height, width = frame.shape[:2]
+    font, scale = cv2.FONT_HERSHEY_DUPLEX, width / 1080 * 1.8
+    thickness = max(1, round(scale * 2))
+    (text_width, text_height), _ = cv2.getTextSize(text, font, scale, thickness)
+    x, y = (width - text_width) // 2, round(height * 0.13)
+    pad = round(text_height * 0.7)
+    cv2.rectangle(frame, (x - pad, y - text_height - pad), (x + text_width + pad, y + pad), (30, 20, 16), -1)
+    cv2.putText(frame, text, (x, y), font, scale, WHITE, thickness, cv2.LINE_AA)
+
+def render_overlay(video_path: str, out_path: str, landmarks: np.ndarray, notes: list[dict], first_frame: int = 0) -> None:
+    """Draw the skeleton on every analyzed frame, and show each note when it happens.
+    `landmarks` starts at first_frame of the video. Notes use the video's own clock."""
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise ValueError("Could not open video")
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"avc1"), cap.get(cv2.CAP_PROP_FPS), (width, height))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"avc1"), fps, (width, height))
     if not writer.isOpened():
         raise ValueError("Could not open writer")
     try:
         if first_frame > 0:
             cap.set(cv2.CAP_PROP_POS_FRAMES, first_frame)  # skip the part that was trimmed off
-        for k in range(len(errors)):
+        for k in range(len(landmarks)):
             ok, frame = cap.read()
             if not ok:
                 break
-            draw_skeleton(frame, landmarks[k], errors[k])
+            seconds = (first_frame + k) / fps
+            note = current_note(notes, seconds)
+            draw_skeleton(frame, landmarks[k], note["joint"] if note else None)
+            caption = current_note(notes, seconds, hold=2)  # one second is too short to read
+            if caption:
+                draw_caption(frame, how_to_fix(caption["joint"], caption["error"]))
             writer.write(frame)
     finally:
         cap.release()
